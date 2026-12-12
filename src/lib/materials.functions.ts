@@ -93,7 +93,7 @@ export const analyzeMaterial = createServerFn({ method: "POST" })
         topic: analysis.topic,
         extracted_text: (analysis.extracted_text || data.text || "").slice(0, 12000),
         card_count: analysis.cards.length,
-        grammar_extracted_at: new Date().toISOString(),
+        grammar_extracted_at: analysis.grammar_rules.length ? new Date().toISOString() : null,
       })
       .select("id")
       .single();

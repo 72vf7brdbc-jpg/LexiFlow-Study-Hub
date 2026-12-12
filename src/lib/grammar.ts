@@ -63,6 +63,11 @@ export function supportedGrammarRules(rules: GrammarContent[], sourceText: strin
   });
 }
 
+/** A completed timestamp without any saved rule is an interrupted extraction, not a completed one. */
+export function lessonNeedsGrammarExtraction(lesson: { grammar_extracted_at: string | null }, savedRuleCount: number): boolean {
+  return !lesson.grammar_extracted_at || savedRuleCount === 0;
+}
+
 export function grammarProgress(attempts: GrammarAttempt[], ruleId: string) {
   const rows = attempts.filter((a) => a.rule_id === ruleId);
   return { answered: rows.length, correct: rows.filter((a) => a.correct).length, accuracy: rows.length ? Math.round(rows.filter((a) => a.correct).length / rows.length * 100) : null };

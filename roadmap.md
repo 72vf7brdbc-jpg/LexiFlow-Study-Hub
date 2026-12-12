@@ -1,5 +1,10 @@
 # Roadmap — Lezioni, compiti e Ripasso avanzato
 
+## Recupero grammatica non salvata
+- [x] Consentire un nuovo tentativo quando una lezione risulta analizzata ma non ha regole salvate, con test
+- [x] Verifica autenticata con account temporaneo: lezione «da recuperare», due regole generate e rilette nel Quaderno; nessun errore
+- [ ] Estrazione delle due lezioni reali dell’utente: ora selezionabili come «da recuperare», richiede il comando dell’utente nel proprio account
+
 ## Indipendenza dai crediti AI
 - [x] Correzioni grammaticali locali, autovalutazione delle alternative e tentativi salvati
 - [x] Produzione libera con autovalutazione e traduzioni dai vocaboli già salvati, senza chiamate AI

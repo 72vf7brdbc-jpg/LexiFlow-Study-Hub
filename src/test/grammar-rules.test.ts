@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GRAMMAR_KINDS, grammarContentSchema, grammarProgress, grammarQuestionSchema, notesForGrammarRule, supportedGrammarRules, withGrammarTeaching, type GrammarContent } from "@/lib/grammar";
+import { GRAMMAR_KINDS, grammarContentSchema, grammarProgress, grammarQuestionSchema, lessonNeedsGrammarExtraction, notesForGrammarRule, supportedGrammarRules, withGrammarTeaching, type GrammarContent } from "@/lib/grammar";
 import { gradeGrammarAnswer } from "@/lib/grading";
 import { parseManualCards } from "@/lib/manual-content";
 
@@ -32,6 +32,11 @@ describe("grammar learning rules", () => {
   });
   it("requires unambiguous multiple-choice options with a valid solution", () => {
     expect(grammarContentSchema.safeParse({ ...rule, exercises: rule.exercises.map((e) => e.kind === "choice" ? { ...e, options: ["have", "have", "is"] } : e) }).success).toBe(false);
+  });
+  it("allows recovery when an analyzed lesson has no saved grammar rules", () => {
+    expect(lessonNeedsGrammarExtraction({ grammar_extracted_at: "2026-12-12T21:56:26Z" }, 0)).toBe(true);
+    expect(lessonNeedsGrammarExtraction({ grammar_extracted_at: "2026-12-12T21:56:26Z" }, 1)).toBe(false);
+    expect(lessonNeedsGrammarExtraction({ grammar_extracted_at: null }, 0)).toBe(true);
   });
   it("shows grammar progress only for the chosen rule", () => {
     expect(grammarProgress([{ rule_id: "one", correct: true }, { rule_id: "one", correct: false }, { rule_id: "other", correct: true }], "one")).toEqual({ answered: 2, correct: 1, accuracy: 50 });

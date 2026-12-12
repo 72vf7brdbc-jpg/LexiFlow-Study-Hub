@@ -2,7 +2,7 @@ import { gradeGrammarAnswer } from "./grading";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { grammarContentSchema, grammarQuestionSchema, withGrammarTeaching, type GrammarRule } from "./grammar";
+import { grammarContentSchema, grammarQuestionSchema, lessonNeedsGrammarExtraction, withGrammarTeaching, type GrammarRule } from "./grammar";
 import { clarifyGrammar, explainGrammar, generateGrammar } from "./ai/grammar.server";
 
 export const getGrammar = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
@@ -33,9 +33,11 @@ export const addGrammar = createServerFn({ method: "POST" }).middleware([require
     let text = data.text ?? "";
     if (data.source === "lesson") {
       if (!data.materialId) return { ok: false as const, message: "Scegli una lezione." };
-      const { data: lesson, error } = await context.supabase.from("materials").select("extracted_text, grammar_extracted_at").eq("id", data.materialId).single();
+      const { data: lesson, error } = await context.supabase.from("materials").select("extracted_text, grammar_extracted_at").eq("id", data.materialId).eq("user_id", context.userId).single();
       if (error || !lesson) return { ok: false as const, message: "Lezione non trovata." };
-      if (lesson.grammar_extracted_at) return { ok: false as const, message: "La grammatica di questa lezione è già stata analizzata." };
+      const { count: savedRuleCount, error: countError } = await context.supabase.from("grammar_rules").select("id", { count: "exact", head: true }).eq("material_id", data.materialId).eq("user_id", context.userId);
+      if (countError) return { ok: false as const, message: "Non è stato possibile verificare le regole già salvate." };
+      if (!lessonNeedsGrammarExtraction(lesson, savedRuleCount ?? 0)) return { ok: false as const, message: "La grammatica di questa lezione è già stata salvata." };
       text = lesson.extracted_text ?? "";
       if (text.trim().length < 10) return { ok: false as const, message: "Questa lezione non contiene testo leggibile: carica nuovamente il file o aggiungi la regola manualmente." };
     }
@@ -48,8 +50,8 @@ export const addGrammar = createServerFn({ method: "POST" }).middleware([require
       const { error } = await context.supabase.from("grammar_rules").upsert(generated.rules.map((content) => ({ user_id: context.userId, material_id: data.source === "lesson" ? data.materialId ?? null : null, title: content.title, level, source: data.source, content })), { ignoreDuplicates: true });
       if (error) return { ok: false as const, message: "Non è stato possibile salvare le regole." };
     }
-    if (data.source === "lesson" && data.materialId) {
-      const { error } = await context.supabase.from("materials").update({ grammar_extracted_at: new Date().toISOString() }).eq("id", data.materialId);
+    if (data.source === "lesson" && data.materialId && generated.rules.length) {
+      const { error } = await context.supabase.from("materials").update({ grammar_extracted_at: new Date().toISOString() }).eq("id", data.materialId).eq("user_id", context.userId);
       if (error) return { ok: false as const, message: "Regole salvate, ma non è stato possibile aggiornare lo stato della lezione." };
     }
     return { ok: true as const, count: generated.rules.length };
